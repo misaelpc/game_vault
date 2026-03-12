@@ -43,7 +43,7 @@ defmodule GameVault.MixProject do
       {:phoenix, "~> 1.8.1"},
       {:phoenix_ecto, "~> 4.5"},
       {:ecto_sql, "~> 3.13"},
-      {:postgrex, ">= 0.0.0"},
+      {:myxql, ">= 0.6.0"},
       {:phoenix_html, "~> 4.1"},
       {:phoenix_live_reload, "~> 1.2", only: :dev},
       {:phoenix_live_view, "~> 1.1.0"},
@@ -88,7 +88,12 @@ defmodule GameVault.MixProject do
         "esbuild game_vault --minify",
         "phx.digest"
       ],
-      precommit: ["compile --warning-as-errors", "deps.unlock --unused", "format", "test"]
+      precommit: ["compile --warning-as-errors", "deps.unlock --unused", "format", "test"],
+      "game_vault.setup": [
+        "ecto.create",
+        "game_vault.provision",
+        "run priv/scripts/seed_tenants.exs"
+      ]
     ]
   end
 end

@@ -1,11 +1,18 @@
 import Config
 
-# Configure your database
+# Configure your database (TiDB/MySQL)
+# Set TIDB_HOST, TIDB_PORT, TIDB_USER, TIDB_PASSWORD for TiDB Cloud
+# Falls back to local MySQL for local development
 config :game_vault, GameVault.Repo,
-  username: "postgres",
-  password: "postgres",
-  hostname: "localhost",
-  database: "game_vault_dev",
+  username: System.get_env("TIDB_USER") || "root",
+  password: System.get_env("TIDB_PASSWORD") || "",
+  hostname: System.get_env("TIDB_HOST") || "localhost",
+  port:
+    String.to_integer(
+      System.get_env("TIDB_PORT") || if(System.get_env("TIDB_HOST"), do: "4000", else: "3306")
+    ),
+  database: System.get_env("TIDB_DATABASE") || "platform",
+  ssl: System.get_env("TIDB_SSL") == "true",
   stacktrace: true,
   show_sensitive_data_on_connection_error: true,
   pool_size: 10

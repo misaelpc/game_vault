@@ -23,19 +23,26 @@ end
 if config_env() == :prod do
   database_url =
     System.get_env("DATABASE_URL") ||
-      raise """
-      environment variable DATABASE_URL is missing.
-      For example: ecto://USER:PASS@HOST/DATABASE
-      """
+      case {System.get_env("TIDB_HOST"), System.get_env("TIDB_USER"),
+            System.get_env("TIDB_PASSWORD")} do
+        {host, user, pass} when is_binary(host) and is_binary(user) and is_binary(pass) ->
+          port = System.get_env("TIDB_PORT") || "4000"
+          database = System.get_env("TIDB_DATABASE") || "platform"
+          "mysql://#{user}:#{URI.encode_www_form(pass)}@#{host}:#{port}/#{database}?ssl=true"
+
+        _ ->
+          raise """
+          environment variable DATABASE_URL or TIDB_HOST, TIDB_USER, TIDB_PASSWORD is missing.
+          For TiDB: set TIDB_HOST, TIDB_PORT (4000), TIDB_USER, TIDB_PASSWORD, TIDB_DATABASE (platform)
+          Or use DATABASE_URL: mysql://USER:PASS@HOST:4000/platform?ssl=true
+          """
+      end
 
   maybe_ipv6 = if System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: []
 
   config :game_vault, GameVault.Repo,
-    # ssl: true,
     url: database_url,
     pool_size: String.to_integer(System.get_env("POOL_SIZE") || "10"),
-    # For machines with several cores, consider starting multiple pools of `pool_size`
-    # pool_count: 4,
     socket_options: maybe_ipv6
 
   # The secret key base is used to sign/encrypt cookies and other secrets.

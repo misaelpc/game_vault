@@ -20,10 +20,12 @@ defmodule GameVaultWeb.Router do
     get "/", PageController, :home
   end
 
-  # Other scopes may use custom stacks.
-  # scope "/api", GameVaultWeb do
-  #   pipe_through :api
-  # end
+  scope "/api", GameVaultWeb.Api do
+    pipe_through :api
+
+    post "/:store_id/purchase", PurchaseController, :create
+    get "/:store_id/recommend/:customer_id", RecommendController, :show
+  end
 
   # Enable LiveDashboard and Swoosh mailbox preview in development
   if Application.compile_env(:game_vault, :dev_routes) do

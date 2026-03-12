@@ -1,14 +1,16 @@
 import Config
 
-# Configure your database
+# Configure your database (TiDB/MySQL)
 #
 # The MIX_TEST_PARTITION environment variable can be used
 # to provide built-in test partitioning in CI environment.
 # Run `mix help test` for more information.
+# For local MySQL: use root with empty password, or set TIDB_* env vars
 config :game_vault, GameVault.Repo,
-  username: "postgres",
-  password: "postgres",
-  hostname: "localhost",
+  username: System.get_env("TIDB_USER") || "root",
+  password: System.get_env("TIDB_PASSWORD") || "",
+  hostname: System.get_env("TIDB_HOST") || "localhost",
+  port: String.to_integer(System.get_env("TIDB_PORT") || "3306"),
   database: "game_vault_test#{System.get_env("MIX_TEST_PARTITION")}",
   pool: Ecto.Adapters.SQL.Sandbox,
   pool_size: System.schedulers_online() * 2

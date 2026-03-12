@@ -9,7 +9,8 @@ import Config
 
 config :game_vault,
   ecto_repos: [GameVault.Repo],
-  generators: [timestamp_type: :utc_datetime]
+  generators: [timestamp_type: :utc_datetime],
+  allowed_tenants: ~w(store_alpha store_beta store_gamma store_delta store_epsilon store_zeta)
 
 # Configures the endpoint
 config :game_vault, GameVaultWeb.Endpoint,
