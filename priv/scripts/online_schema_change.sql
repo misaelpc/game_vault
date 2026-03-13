@@ -2,8 +2,14 @@
 -- Add a column while another tenant is actively receiving writes.
 -- Demonstrates zero-downtime DDL in TiDB.
 
--- 1. Start the application write stream to store_alpha (e.g. POST /api/store_alpha/purchase)
--- 2. Run this ALTER while writes continue:
+-- Opción A: Script Elixir automático (recomendado)
+-- Terminal 1: mix phx.server
+-- Terminal 2: mix run priv/scripts/online_ddl_demo.exs
+
+-- Opción B: Manual
+-- 1. Terminal 1: mix phx.server
+-- 2. Terminal 2: loop de curl o el script online_ddl_demo.exs
+-- 3. Terminal 3: ejecutar este ALTER
 ALTER TABLE store_alpha.orders ADD COLUMN discount_pct DECIMAL(5,2) DEFAULT 0.00;
 
 -- 3. Verify:
