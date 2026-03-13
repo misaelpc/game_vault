@@ -152,6 +152,14 @@ defmodule Mix.Tasks.GameVault.Provision do
           # Table already exists
           :ok
 
+        {:error, %{mysql: %{code: 1105}} = err} ->
+          # TiFlash not available (e.g. local Docker has no TiFlash nodes)
+          if String.contains?(sql, "TIFLASH") do
+            Mix.shell().info("  Skipping TiFlash (not available in local Docker)")
+          else
+            Mix.raise("Failed to execute SQL: #{inspect(err)}\nSQL: #{sql}")
+          end
+
         {:error, reason} ->
           Mix.raise("Failed to execute SQL: #{inspect(reason)}\nSQL: #{sql}")
       end

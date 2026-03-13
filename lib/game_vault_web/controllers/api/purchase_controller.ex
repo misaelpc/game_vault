@@ -21,6 +21,15 @@ defmodule GameVaultWeb.Api.PurchaseController do
           |> put_status(:unprocessable_entity)
           |> json(%{error: "customer_id and items are required"})
 
+        {:error, {:game_not_found, game_id}} ->
+          conn
+          |> put_status(:not_found)
+          |> json(%{
+            error: "Game not found",
+            game_id: game_id,
+            hint: "Use GET /api/:store_id/games to list valid game IDs"
+          })
+
         {:error, _} ->
           conn
           |> put_status(:unprocessable_entity)

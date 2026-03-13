@@ -1,16 +1,13 @@
 import Config
 
 # Configure your database (TiDB/MySQL)
-# Set TIDB_HOST, TIDB_PORT, TIDB_USER, TIDB_PASSWORD for TiDB Cloud
-# Falls back to local MySQL for local development
+# Local Docker: docker compose up -d (defaults: localhost:4000, root, no password)
+# TiDB Cloud: set TIDB_HOST, TIDB_PORT, TIDB_USER, TIDB_PASSWORD, TIDB_SSL=true
 config :game_vault, GameVault.Repo,
   username: System.get_env("TIDB_USER") || "root",
   password: System.get_env("TIDB_PASSWORD") || "",
   hostname: System.get_env("TIDB_HOST") || "localhost",
-  port:
-    String.to_integer(
-      System.get_env("TIDB_PORT") || if(System.get_env("TIDB_HOST"), do: "4000", else: "3306")
-    ),
+  port: String.to_integer(System.get_env("TIDB_PORT") || "4000"),
   database: System.get_env("TIDB_DATABASE") || "platform",
   ssl: System.get_env("TIDB_SSL") == "true",
   stacktrace: true,
@@ -26,7 +23,8 @@ config :game_vault, GameVault.Repo,
 config :game_vault, GameVaultWeb.Endpoint,
   # Binding to loopback ipv4 address prevents access from other machines.
   # Change to `ip: {0, 0, 0, 0}` to allow access from other machines.
-  http: [ip: {127, 0, 0, 1}, port: String.to_integer(System.get_env("PORT") || "4000")],
+  # Port 4000 is used by TiDB; Phoenix uses 4001 by default for local dev
+  http: [ip: {127, 0, 0, 1}, port: String.to_integer(System.get_env("PORT") || "4001")],
   check_origin: false,
   code_reloader: true,
   debug_errors: true,

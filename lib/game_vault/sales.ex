@@ -35,8 +35,9 @@ defmodule GameVault.Sales do
     if is_nil(customer_id) or items == [] do
       {:error, :invalid_params}
     else
-      Repo.transaction(fn ->
-        {total_amount, order_items} = build_order_items(store_id, items)
+      case build_order_items(store_id, items) do
+        {:ok, {total_amount, order_items}} ->
+          Repo.transaction(fn ->
 
         order =
           %Order{}
@@ -55,30 +56,42 @@ defmodule GameVault.Sales do
         end
 
         Repo.preload(order, :order_items, prefix: store_id)
-      end)
+          end)
+
+        {:error, reason} ->
+          {:error, reason}
+      end
     end
   end
 
   defp build_order_items(store_id, items) do
-    {total, built} =
-      Enum.reduce(items, {Decimal.new(0), []}, fn item, {acc_total, acc_items} ->
+    result =
+      Enum.reduce_while(items, {:ok, {Decimal.new(0), []}}, fn item, {:ok, {acc_total, acc_items}} ->
         game_id = item["game_id"] || item[:game_id]
         quantity = item["quantity"] || item[:quantity] || 1
 
-        game = Repo.get!(Game, game_id, prefix: store_id)
-        unit_price = game.price
-        line_total = Decimal.mult(unit_price, quantity)
-        new_total = Decimal.add(acc_total, line_total)
+        case Repo.get(Game, game_id, prefix: store_id) do
+          nil ->
+            {:halt, {:error, {:game_not_found, game_id}}}
 
-        new_item = %{
-          game_id: game_id,
-          quantity: quantity,
-          unit_price: unit_price
-        }
+          game ->
+            unit_price = game.price
+            line_total = Decimal.mult(unit_price, quantity)
+            new_total = Decimal.add(acc_total, line_total)
 
-        {new_total, [new_item | acc_items]}
+            new_item = %{
+              game_id: game_id,
+              quantity: quantity,
+              unit_price: unit_price
+            }
+
+            {:cont, {:ok, {new_total, [new_item | acc_items]}}}
+        end
       end)
 
-    {total, Enum.reverse(built)}
+    case result do
+      {:ok, {total, built}} -> {:ok, {total, Enum.reverse(built)}}
+      {:error, _} -> result
+    end
   end
 end

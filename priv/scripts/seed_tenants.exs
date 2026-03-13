@@ -7,32 +7,30 @@ alias GameVault.Catalog.Game
 alias GameVault.Accounts.Customer
 alias GameVault.Sales.{Order, OrderItem}
 
-@tenants ~w(store_alpha store_beta store_gamma store_delta store_epsilon)
-
-@genres ~w(Action RPG Strategy Sports Indie Horror)
-@platforms ~w(PC PlayStation Xbox Nintendo Switch)
-
-@game_titles %{
-  "Action" => ~w(Elden_Ring Dark_Souls Sekiro Bloodborne Devil_May_Cry God_of_War
-    Spider_Man Uncharted Doom Halo Gears_of_War Call_of_Duty Battlefield
-    Apex_Legends Fortnite Valorant Counter_Strike Metal_Gear_Solid),
-  "RPG" => ~w(Skyrim Witcher_3 Cyberpunk Dragon_Quest Persona Final_Fantasy
-    Baldurs_Gate Diablo Mass_Effect Fallout Starfield Dragon_Age
-    Monster_Hunter Xenoblade Chrono_Trigger Fire_Emblem),
-  "Strategy" => ~w(Civilization Starcraft Age_of_Empires XCOM Total_War
-    Crusader_Kings Hearts_of_Iron Europa_Universalis Company_of_Heroes
-    Warcraft Command_Conquer Frostpunk RimWorld),
-  "Sports" => ~w(FIFA Madden NBA_2K UFC UFC_4 Rocket_League
-    Tony_Hawk Pro_Evolution_Soccer Gran_Turismo Forza),
-  "Indie" => ~w(Hollow_Knight Celeste Stardew_Valley Hades Undertale
-    Dead_Cells Slay_the_Spire Among_Us Vampire_Survivors
-    Terraria Minecraft Subnautica Outer_Wilds),
-  "Horror" => ~w(Resident_Evil Silent_Hill Dead_Space Alien_Isolation
-    Outlast Phasmophobia Five_Nights_At_Freddys
-    The_Evil_Within Until_Dawn)
-}
-
 defmodule Seed do
+  @tenants ~w(store_alpha store_beta store_gamma store_delta store_epsilon)
+  @genres ~w(Action RPG Strategy Sports Indie Horror)
+  @platforms ~w(PC PlayStation Xbox Nintendo Switch)
+
+  @game_titles %{
+    "Action" => ~w(Elden_Ring Dark_Souls Sekiro Bloodborne Devil_May_Cry God_of_War
+      Spider_Man Uncharted Doom Halo Gears_of_War Call_of_Duty Battlefield
+      Apex_Legends Fortnite Valorant Counter_Strike Metal_Gear_Solid),
+    "RPG" => ~w(Skyrim Witcher_3 Cyberpunk Dragon_Quest Persona Final_Fantasy
+      Baldurs_Gate Diablo Mass_Effect Fallout Starfield Dragon_Age
+      Monster_Hunter Xenoblade Chrono_Trigger Fire_Emblem),
+    "Strategy" => ~w(Civilization Starcraft Age_of_Empires XCOM Total_War
+      Crusader_Kings Hearts_of_Iron Europa_Universalis Company_of_Heroes
+      Warcraft Command_Conquer Frostpunk RimWorld),
+    "Sports" => ~w(FIFA Madden NBA_2K UFC UFC_4 Rocket_League
+      Tony_Hawk Pro_Evolution_Soccer Gran_Turismo Forza),
+    "Indie" => ~w(Hollow_Knight Celeste Stardew_Valley Hades Undertale
+      Dead_Cells Slay_the_Spire Among_Us Vampire_Survivors
+      Terraria Minecraft Subnautica Outer_Wilds),
+    "Horror" => ~w(Resident_Evil Silent_Hill Dead_Space Alien_Isolation
+      Outlast Phasmophobia Five_Nights_At_Freddys
+      The_Evil_Within Until_Dawn)
+  }
   def run do
     for tenant <- @tenants do
       IO.puts("Seeding #{tenant}...")
@@ -48,69 +46,47 @@ defmodule Seed do
   end
 
   defp seed_games(tenant) do
-    now = DateTime.utc_now() |> DateTime.to_naive()
-    games = []
+    Enum.flat_map(@genres, fn genre ->
+      titles = Map.get(@game_titles, genre, ["Game_#{genre}"])
+      platform = Enum.random(@platforms)
 
-    games =
-      Enum.reduce(@genres, games, fn genre, acc ->
-        titles = Map.get(@game_titles, genre, ["Game_#{genre}"])
-        platform = Enum.random(@platforms)
+      Enum.map(1..18, fn i ->
+        title = Enum.at(titles, rem(i, length(titles))) |> String.replace("_", " ")
+        game =
+          %Game{}
+          |> Ecto.Changeset.change(%{
+            title: "#{title} #{i}",
+            genre: genre,
+            platform: platform,
+            price: Decimal.new(Enum.random(9..99) * 10 + Enum.random(0..9)),
+            release_date: Date.add(Date.utc_today(), -Enum.random(100..1000)),
+            stock: Enum.random(10..100)
+          })
+          |> Repo.insert!(prefix: tenant)
 
-        genre_games =
-          Enum.map(1..18, fn i ->
-            title = Enum.at(titles, rem(i, length(titles))) |> String.replace("_", " ")
-            %{
-              title: "#{title} #{i}",
-              genre: genre,
-              platform: platform,
-              price: Decimal.new(Enum.random(9..99) * 10 + Enum.random(0..9)),
-              release_date: Date.add(Date.utc_today(), -Enum.random(100..1000)),
-              stock: Enum.random(10..100),
-              inserted_at: now,
-              updated_at: now
-            }
-          end)
-
-        acc ++ genre_games
+        %{game_id: game.game_id, price: game.price}
       end)
-
-    {_, inserted} =
-      Repo.insert_all(Game, games,
-        prefix: tenant,
-        returning: [:game_id]
-      )
-
-    game_ids = Enum.map(inserted, & &1.game_id)
-    games_with_ids = Enum.zip(games, game_ids) |> Enum.map(fn {g, id} -> Map.put(g, :game_id, id) end)
-    games_with_ids
+    end)
   end
 
   defp seed_customers(tenant) do
-    now = DateTime.utc_now() |> DateTime.to_naive()
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
 
-    customers =
-      Enum.map(1..55, fn i ->
-        %{
-          name: "Customer #{i}",
-          email: "customer#{i}@store#{tenant}.example.com",
-          registered_at: now,
-          last_active: now,
-          inserted_at: now,
-          updated_at: now
-        }
-      end)
-
-    {_, inserted} =
-      Repo.insert_all(Customer, customers,
-        prefix: tenant,
-        returning: [:customer_id]
-      )
-
-    Enum.map(inserted, & &1.customer_id)
+    Enum.map(1..55, fn i ->
+      %Customer{}
+      |> Ecto.Changeset.change(%{
+        name: "Customer #{i}",
+        email: "customer#{i}@store#{tenant}.example.com",
+        registered_at: now,
+        last_active: now
+      })
+      |> Repo.insert!(prefix: tenant)
+      |> then(& &1.customer_id)
+    end)
   end
 
   defp seed_orders(tenant, games, customer_ids) do
-    now = DateTime.utc_now() |> DateTime.to_naive()
+    now = DateTime.utc_now() |> DateTime.truncate(:second)
     game_ids = Enum.map(games, & &1.game_id)
     game_prices = Map.new(games, fn g -> {g.game_id, g.price} end)
 
@@ -132,27 +108,22 @@ defmodule Seed do
           Decimal.add(acc, Decimal.mult(price, qty))
         end)
 
-      order_data = [
-        %{
+      order =
+        %Order{}
+        |> Ecto.Changeset.change(%{
           customer_id: customer_id,
           total_amount: total,
           status: "completed",
-          ordered_at: NaiveDateTime.add(now, -Enum.random(0..1000) * 3600),
-          inserted_at: now,
-          updated_at: now
-        }
-      ]
-
-      {_, [%{order_id: order_id}]} =
-        Repo.insert_all(Order, order_data,
-          prefix: tenant,
-          returning: [:order_id]
-        )
+          ordered_at:
+            DateTime.add(now, -Enum.random(0..1000) * 3600, :second)
+            |> DateTime.truncate(:second)
+        })
+        |> Repo.insert!(prefix: tenant)
 
       order_items =
         Enum.map(order_items_spec, fn %{game_id: gid, quantity: qty, unit_price: price} ->
           %{
-            order_id: order_id,
+            order_id: order.order_id,
             game_id: gid,
             quantity: qty,
             unit_price: price,
