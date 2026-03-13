@@ -23,6 +23,7 @@ defmodule GameVaultWeb.Router do
   scope "/api", GameVaultWeb.Api do
     pipe_through :api
 
+    get "/:store_id/status", StatusController, :show
     get "/:store_id/games", GamesController, :index
     post "/:store_id/purchase", PurchaseController, :create
     get "/:store_id/recommend/:customer_id", RecommendController, :show

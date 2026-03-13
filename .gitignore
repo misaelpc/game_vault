@@ -39,3 +39,6 @@ npm-debug.log
 
 #Ignore cursor AI rules
 .cursor/rules/codacy.mdc
+
+# Local env (API keys, secrets)
+.env

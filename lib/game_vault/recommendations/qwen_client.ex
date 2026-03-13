@@ -48,7 +48,8 @@ defmodule GameVault.Recommendations.QwenClient do
                ]
              },
              headers: [{"Authorization", "Bearer #{api_key}"}],
-             receive_timeout: 30_000
+             connect_options: [timeout: 60_000],
+             receive_timeout: 60_000
            ) do
         {:ok, %{status: 200, body: body}} ->
           parse_response(body)

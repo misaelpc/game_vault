@@ -1,0 +1,6 @@
+#!/bin/bash
+# Carga .env y arranca el servidor Phoenix
+set -a
+[ -f .env ] && . .env
+set +a
+exec mix phx.server

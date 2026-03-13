@@ -91,3 +91,6 @@ config :phoenix_live_view,
 
 # Disable swoosh api client as it is only required for production adapters.
 config :swoosh, :api_client, false
+
+# Qwen API (Model Studio) - solo para desarrollo local
+config :game_vault, :dashscope_api_key, "sk-86cee4095b7f4297b8687be800798eef"
